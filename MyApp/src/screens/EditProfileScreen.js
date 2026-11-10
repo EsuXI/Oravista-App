@@ -10,6 +10,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  KeyboardAvoidingView,
   TextInput,
   TouchableOpacity,
   Image,
@@ -274,7 +275,10 @@ export default function EditProfileScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
       <ScreenBackground />
       <StatusBar barStyle="dark-content" backgroundColor={colors.primary} />
 
@@ -289,7 +293,7 @@ export default function EditProfileScreen({ navigation }) {
         <Text style={styles.headerTitle}>Edit Profile</Text>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Avatar Section */}
         <View style={styles.avatarSection}>
           <View style={styles.avatarContainer}>
@@ -478,7 +482,7 @@ export default function EditProfileScreen({ navigation }) {
         message={alertConfig.message}
         onPrimaryPress={alertConfig.onPrimaryPress}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

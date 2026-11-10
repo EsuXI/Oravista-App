@@ -12,7 +12,7 @@ const React = dependency('react');
 const response = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 const cleanups = [];
-function harness() {
+function harness(platform = 'android') {
   cleanups.push(() => { for (const cell of cells) cell?.cleanup?.(); });
   let cells = [], cursor = 0, effects = [], cache = new Map(), tree, renderFn;
   const storage = new Map([['userData', JSON.stringify({ id: 7, email: 'patient@example.test' })]]);
@@ -34,7 +34,7 @@ function harness() {
       }
     },
   };
-  const native = { StyleSheet: { create: x => x }, Platform: { OS: 'android' },
+  const native = { StyleSheet: { create: x => x }, Platform: { OS: platform },
     Dimensions: { get: () => ({ width: 320, height: 640 }) },
     Linking: { openURL: async url => links.push(url) }, Alert: { alert: (...args) => alerts.push(args) },
     Animated: { View: 'AnimatedView', Value: class {}, timing: () => ({ start() {} }) },
@@ -140,3 +140,22 @@ test('leaving the mobile editor discards selections without writing server or sh
  all(h.tree()).find(n=>n.props?.accessibilityRole==='radio'&&n.props.accessibilityLabel==='Female').props.onPress();h.render();
  button(h,'Cancel Changes').props.onPress();assert.equal(writes.length,0);assert.equal(h.storage.get('userData'),saved);assert.deepEqual(h.calls,[['back']]);
 });
+
+for (const platform of ['android', 'ios']) {
+  for (const screen of ['EditProfileScreen', 'ChangePasswordScreen']) {
+    test(`${screen} keeps its form in a keyboard-adjusted scrollable viewport on ${platform}`, async () => {
+      const h = harness(platform);
+      global.fetch = async () => response({ id: 7, email: 'patient@example.test', first_name: 'Test', last_name: 'Patient' });
+      h.mount(screen);
+      await h.runEffects();
+      const tree = h.tree();
+      assert.equal(tree.type, 'KeyboardAvoidingView');
+      assert.equal(tree.props.style.flex, 1);
+      assert.equal(tree.props.behavior, platform === 'ios' ? 'padding' : 'height');
+      const scroll = all(tree).find(node => node.type === 'ScrollView');
+      assert.ok(scroll);
+      assert.equal(scroll.props.keyboardShouldPersistTaps, 'handled');
+      assert.equal(scroll.props.keyboardDismissMode, 'on-drag');
+    });
+  }
+}
