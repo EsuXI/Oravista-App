@@ -1,3 +1,4 @@
+import { appointmentPrice } from '../utils/appointmentPricing';
 import { requestJson, requireArray, fileUrl, displayDate } from '../utils/patientData';
 import LoadError from '../components/LoadError';
 import ScreenBackground from '../components/ScreenBackground';
@@ -184,8 +185,6 @@ export default function AppointmentsScreen({ navigation }) {
     const statusLower = statusNormalized.toLowerCase();
     const badgeStyle = getStatusBadgeStyle(statusNormalized);
 
-    const basePriceDisplay =
-      item.base_price ?? item.basePrice ?? item.amount ?? item.price ?? item.service_price;
 
     return (
       <View style={styles.card}>
@@ -194,7 +193,7 @@ export default function AppointmentsScreen({ navigation }) {
           <Text style={styles.infoText}>{formattedDate} · {item.appointment_time}</Text>
           <Text style={styles.infoText} numberOfLines={1}>{item.dentist_name || 'Dentist not provided'} · {expandedId === item.id ? 'Hide details' : 'Details ›'}</Text>
         </TouchableOpacity>
-        {expandedId === item.id && <View style={{paddingTop:8}}><Text style={styles.infoText}>{item.booking_ref || 'Reference pending'} · {displayAddress}</Text><Text style={styles.infoText}>Base price: {basePriceDisplay == null ? 'Not provided' : `PHP ${Number(basePriceDisplay).toLocaleString()}`}</Text></View>}
+        {expandedId === item.id && <View style={{paddingTop:8}}><Text style={styles.infoText}>{item.booking_ref || 'Reference pending'} · {displayAddress}</Text><Text style={styles.infoText}>Pricing: {appointmentPrice(item)}</Text></View>}
 
         {statusLower === 'reschedule requested' && (
           <View style={styles.infoRow}>

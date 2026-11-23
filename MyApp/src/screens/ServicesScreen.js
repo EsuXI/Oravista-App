@@ -1,4 +1,4 @@
-import { SERVICE_CATEGORIES, DENTISTS_BY_BRANCH } from '../data/clinicCatalog';
+import { SERVICE_CATEGORIES, DENTISTS_BY_BRANCH, PRICING_NOTICE } from '../data/clinicCatalog';
 import ScreenBackground from '../components/ScreenBackground';
 import { colors } from '../theme/colors';
 import React, { useState, useEffect } from "react";
@@ -104,7 +104,7 @@ export default function ServicesScreen({ navigation, route }) {
                         <Text style={styles.priceText}>{item.price}</Text>
                       </View>
                     </View>
-
+                    <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 8 }}>{item.priceNote}</Text>
                   </View>
                 ))}
               </View>
@@ -114,7 +114,7 @@ export default function ServicesScreen({ navigation, route }) {
               <Ionicons name="information-circle-outline" size={24} color="#DC2626" />
               <Text style={styles.footerText}>
                 <Text style={{ fontFamily: fonts.bold, color: "#DC2626" }}>Important Note:</Text>{" "}
-                These estimates match the booking form. Confirm current prices with your branch; final costs depend on your consultation and treatment needs.
+                {PRICING_NOTICE}
               </Text>
             </View>
           </>

@@ -591,3 +591,41 @@ test('Records restores the report action after failure and shares only a success
  assert.deepEqual(shared,['file:///verified-retry.pdf']);
  assert.equal(generate().props.disabled,false);
 });
+
+test('Android and iOS service catalogs retain offer details and send numeric booking estimates', async () => {
+  const h=harness();
+  const {SERVICE_CATEGORIES,PRICING_NOTICE}=h.load('src/data/clinicCatalog.js');
+  const services=Object.values(SERVICE_CATEGORIES).flat();
+  assert.deepEqual(Array.from(services,service=>service.basePrice),[500,500,700,4000,1000,3500,null,null,null,3500,null]);
+  assert.equal(services.find(service=>service.name==='Orthodontics Installation').price,'₱4,000 down payment');
+  assert.match(services.find(service=>service.name==='Restoration').priceNote,/Front tooth: minimum ₱700/);
+  assert.match(PRICING_NOTICE,/cash payments/);
+  const requests=[];
+  global.fetch=async(url,options)=>{
+    if(options?.method==='POST'){requests.push(JSON.parse(options.body));return response({booking_ref:'OV-PRICE'});}
+    return response([]);
+  };
+  await chooseBooking(h);
+  const slot=all(h.tree()).find(node=>node.type==='TouchableOpacity' && text(node).trim()==='10:00 AM');
+  slot.props.onPress();h.render();
+  button(h,'Confirm Booking').props.onPress();h.render();
+  await button(h,'Confirm & Book').props.onPress();h.render();
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].amount,500);
+  assert.equal(requests[0].basePrice,500);
+  assert.equal(alert(h).props.title,'Appointment Requested');
+});
+
+test('mobile appointment summaries never present an unquoted service as free', async () => {
+  const h=harness();
+  const {appointmentPrice}=h.load('src/utils/appointmentPricing.js');
+  assert.equal(appointmentPrice({service_type:'Root Canal Treatment',amount:0,status:'Confirmed'}),'Awaiting clinic quote');
+  assert.equal(appointmentPrice({service_type:'Dentures',amount:0,billing_status:'Paid'}),'₱0.00');
+  assert.equal(appointmentPrice({service_type:'Orthodontics Installation',amount:4000,status:'Pending'}),'₱4,000.00 down payment');
+  assert.equal(appointmentPrice({service_type:'Braces Installation',amount:35000,status:'Confirmed'}),'₱35,000.00');
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  global.fetch=async url=>response(url.includes('/user-appointments/') ? [{id:9,service_type:'Root Canal (RCT)',amount:0,status:'Confirmed',appointment_date:date,appointment_time:'10:00 AM'}] : []);
+  h.mount('HomeScreen');await h.runEffects();await h.runEffects();
+  assert.ok(text(h.tree()).includes('Awaiting clinic quote'));
+  assert.ok(!text(h.tree()).includes('₱0.00'));
+});

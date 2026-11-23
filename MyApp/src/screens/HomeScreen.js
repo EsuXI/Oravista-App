@@ -1,6 +1,7 @@
+import { appointmentPrice } from '../utils/appointmentPricing';
 import useLiveUserProfile from '../hooks/useLiveUserProfile';
 import { refreshUserProfile } from '../utils/userProfile';
-import { fileUrl, requestJson, requireArray, nextAppointment, money, displayDate } from '../utils/patientData';
+import { fileUrl, requestJson, requireArray, nextAppointment, displayDate } from '../utils/patientData';
 import LoadError from '../components/LoadError';
 import BrandLogo from '../components/BrandLogo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -359,7 +360,7 @@ export default function HomeScreen({ navigation }) {
                   <Text style={styles.badgeUpcomingText}>{upcomingAppt.status}</Text>
                 </View>
                 <Text style={styles.upcomingPrice}>
-                  {money(upcomingAppt.amount ?? upcomingAppt.base_price)}
+                  {appointmentPrice(upcomingAppt)}
                 </Text>
               </View>
               <Text style={styles.upcomingService}>{upcomingAppt.service_type}</Text>
@@ -628,7 +629,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   badgeUpcomingText: { color: colors.ink, fontSize: 11, fontFamily: fonts.bold, textTransform: "uppercase" },
-  upcomingPrice: { color: colors.ink, fontFamily: fonts.bold, fontSize: 16 },
+  upcomingPrice: { color: colors.ink, fontFamily: fonts.bold, fontSize: 16, flexShrink: 1, maxWidth: "60%", textAlign: "right" },
   upcomingService: { color: colors.ink, fontFamily: fonts.bold, fontSize: 19, marginVertical: 10 },
   detailRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   detailText: { color: colors.muted, fontFamily: fonts.medium, fontSize: 13 },

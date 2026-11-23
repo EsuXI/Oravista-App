@@ -1,4 +1,5 @@
-import { BRANCHES, DENTISTS_BY_BRANCH, SERVICE_CATEGORIES } from '../data/clinicCatalog';
+import { appointmentPrice } from '../utils/appointmentPricing';
+import { BRANCHES, DENTISTS_BY_BRANCH, SERVICE_CATEGORIES, PRICING_NOTICE } from '../data/clinicCatalog';
 import { requestJson, requireArray, clinicDate, dateKey, timeMinutes } from '../utils/patientData';
 import LoadError from '../components/LoadError';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,12 +22,6 @@ import { Ionicons } from "@expo/vector-icons";
 import ScreenHeader from "../components/ScreenHeader";
 import CustomAlertModal from "../components/CustomAlertModal";
 import { API_BASE_URL } from "../config/config";
-
-const parseNumericBasePrice = (priceStr) => {
-  if (!priceStr) return 0;
-  const match = priceStr.replace(/,/g, "").match(/\d+/);
-  return match ? parseInt(match[0], 10) : 0;
-};
 
 // Match stored web service names when loading an existing appointment on mobile.
 const rescheduleServiceDetails = (appointment) => {
@@ -55,9 +50,8 @@ const rescheduleServiceDetails = (appointment) => {
       name,
       duration: durations[name] || catalogService?.duration ||
         ((hours ? Number(hours[1]) * 60 : 0) + (minutes ? Number(minutes[1]) : 0)) || 30,
-      price: appointment.amount != null
-        ? `₱${Number(appointment.amount).toLocaleString('en-PH')}`
-        : catalogService?.price || 'Not provided',
+      basePrice: appointment.amount ?? catalogService?.basePrice ?? null,
+      price: appointmentPrice(appointment),
     },
   };
 };
@@ -364,7 +358,7 @@ export default function BookingScreen({ route, navigation }) {
       return;
     }
 
-    const calculatedBasePrice = parseNumericBasePrice(service.price);
+    const calculatedBasePrice = service.basePrice ?? 0;
 
     const payload = {
       userId: Number(currentUserId),
@@ -404,7 +398,7 @@ export default function BookingScreen({ route, navigation }) {
         message: "Your appointment request has been submitted. Please wait for clinic confirmation.",
         details: [
           { label: "Service", value: service.name },
-          { label: "Base Price", value: service.price, highlight: true },
+          { label: "Pricing", value: service.price, highlight: true },
           { label: "Reference", value: bookingReference },
         ],
         onPrimaryPress: () => {
@@ -571,7 +565,7 @@ export default function BookingScreen({ route, navigation }) {
             <View style={styles.infoRow}>
               <Ionicons name="information-circle" size={15} color={colors.accent} style={{ marginRight: 6, marginTop: 1 }} />
               <Text style={styles.infoText}>
-                Prices marked as "Case to Case" or "Starts at" depend on materials and severity. Final costs are set during consultation.
+                {service?.priceNote ? `${service.priceNote} ` : ''}{PRICING_NOTICE}
               </Text>
             </View>
           </>
@@ -740,7 +734,7 @@ export default function BookingScreen({ route, navigation }) {
                 <Text style={styles.modalRowValue}>{service?.name}</Text>
               </View>
               <View style={styles.modalRow}>
-                <Text style={styles.modalRowLabel}>Base Price</Text>
+                <Text style={styles.modalRowLabel}>Pricing</Text>
                 <Text style={[styles.modalRowValue, styles.priceHighlight]}>{service?.price}</Text>
               </View>
               <View style={styles.modalRow}>
