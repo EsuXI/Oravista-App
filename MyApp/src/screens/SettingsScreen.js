@@ -206,7 +206,7 @@ export default function SettingsScreen({ navigation }) {
 
         <View style={styles.policyRow}>
           <Text style={styles.policyText}>Privacy & Data Protection</Text>
-          <Text style={styles.policySub}>Contact your clinic for policy details</Text>
+          <Text style={styles.policySub}>Read the Privacy Notice and Terms in Privacy & Security</Text>
         </View>
       </DraggableBottomSheet>
 
@@ -252,6 +252,13 @@ export default function SettingsScreen({ navigation }) {
             <Text style={styles.deviceSub}>{userEmail || "Signed In User"}</Text>
           </View>
         </View>
+
+        <TouchableOpacity accessibilityRole="button" style={styles.sheetBtn} onPress={() => {setShowPrivacy(false);navigation.navigate('LegalDocument',{document:'privacy'});}}>
+          <Text style={styles.sheetBtnText}>Privacy Notice</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" style={styles.sheetBtn} onPress={() => {setShowPrivacy(false);navigation.navigate('LegalDocument',{document:'terms'});}}>
+          <Text style={styles.sheetBtnText}>Terms and Conditions</Text>
+        </TouchableOpacity>
 
         <TouchableOpacity accessibilityRole="button" style={styles.sheetBtn} onPress={() => setShowPrivacy(false)}>
           <Text style={styles.sheetBtnText}>Done</Text>

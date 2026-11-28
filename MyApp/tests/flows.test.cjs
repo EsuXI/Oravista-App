@@ -56,6 +56,7 @@ function harness() {
   function load(filename) {
     filename = path.resolve(root, filename);
     if (/\.(png|jpg)$/.test(filename)) return filename;
+    if (path.extname(filename)==='.json') return JSON.parse(fs.readFileSync(filename,'utf8'));
     if (!path.extname(filename)) filename += '.js';
     if (cache.has(filename)) return cache.get(filename).exports;
     const module = { exports: {} }; cache.set(filename, module);
@@ -694,4 +695,72 @@ test('post-deletion device cleanup failures go to a public retry screen and neve
  const success=harness();success.storage.set('userToken',deletionSession);success.mount('AccountDeletedScreen',{route:{params:target.params}});
  await button(success,'Continue to Sign In').props.onPress();success.render();assert.equal(success.calls.at(-1)[0].routes[0].name,'Login');
  assert.equal(success.storage.has('userToken'),false);
+});
+
+const termsChoice=h=>all(h.tree()).find(node=>node.props?.accessibilityLabel==='Agree to Terms and Conditions');
+const privacyChoice=h=>all(h.tree()).find(node=>node.props?.accessibilityLabel==='Consent to personal and health information processing');
+const registrationAction=h=>all(h.tree()).find(node=>node.props?.accessibilityLabel==='Create Account');
+function fillRegistration(h){
+  for(const [placeholder,value] of [['Enter your first name','Test'],['Enter your last name','Patient'],['Enter your email','test@example.test'],['Enter your phone number','09123456789'],['Create a password','StrongPassword1!'],['Confirm your password','StrongPassword1!']])fill(h,placeholder,value);
+}
+function agreeToRegistration(h){termsChoice(h).props.onPress();h.render();privacyChoice(h).props.onPress();h.render();}
+
+test('registration shows the phone contact purpose and leaves both agreements unchecked until explicitly selected',async()=>{
+  const h=harness();let writes=0;global.fetch=async()=>{writes++;return response({});};h.mount('RegisterScreen');
+  assert.equal(termsChoice(h).props.accessibilityState.checked,false);assert.equal(privacyChoice(h).props.accessibilityState.checked,false);
+  assert.equal(registrationAction(h).props.disabled,true);assert.match(text(h.tree()),/phone number to contact you about appointments and your care/);
+  const read=all(h.tree()).find(node=>node.props?.accessibilityLabel==='Read Terms and Conditions');read.props.onPress();h.render();
+  assert.deepEqual(h.calls,[['LegalDocument',{document:'terms'}]]);assert.equal(termsChoice(h).props.accessibilityState.checked,false);
+  fillRegistration(h);await registrationAction(h).props.onPress();h.render();assert.equal(writes,0);
+  termsChoice(h).props.onPress();h.render();assert.equal(registrationAction(h).props.disabled,true);
+  await registrationAction(h).props.onPress();assert.equal(writes,0);
+});
+
+test('registration requires both choices, records their displayed versions for Android and iOS and prevents duplicate submits',async()=>{
+  for(const platform of ['android','ios']){
+    const h=harness();h.mocks['react-native'].Platform.OS=platform;h.mount('RegisterScreen');fillRegistration(h);agreeToRegistration(h);
+    let complete;const requests=[];global.fetch=async(url,options)=>{requests.push({url,options});return new Promise(resolve=>{complete=resolve;});};
+    const action=registrationAction(h).props.onPress;const pending=action();await action();h.render();
+    assert.equal(requests.length,1);assert.equal(registrationAction(h).props.disabled,true);assert.equal(termsChoice(h).props.disabled,true);
+    const body=JSON.parse(requests[0].options.body),policies=h.load('src/data/registrationPolicies.json');
+    assert.equal(body.legalAcceptance.termsAccepted,true);assert.equal(body.legalAcceptance.privacyConsent,true);assert.equal(body.legalAcceptance.source,platform);
+    assert.equal(body.legalAcceptance.termsVersion,policies.documents.terms.version);assert.equal(body.legalAcceptance.privacyVersion,policies.documents.privacy.version);
+    assert.equal(body.legalAcceptance.acceptedAt,undefined);assert.equal(body.phone,'09123456789');
+    complete(response({message:'Registration successful!'},201));await pending;h.render();assert.equal(h.alerts.at(-1)[0],'Account Created!');
+  }
+});
+
+test('unchecking either agreement disables registration again without creating an account',()=>{
+  const h=harness();h.mount('RegisterScreen');fillRegistration(h);agreeToRegistration(h);assert.equal(registrationAction(h).props.disabled,false);
+  privacyChoice(h).props.onPress();h.render();assert.equal(registrationAction(h).props.disabled,true);
+  privacyChoice(h).props.onPress();h.render();termsChoice(h).props.onPress();h.render();assert.equal(registrationAction(h).props.disabled,true);
+});
+
+test('stale policies clear both choices and cannot produce a registration success alert',async()=>{
+  const h=harness();h.mount('RegisterScreen');fillRegistration(h);agreeToRegistration(h);
+  global.fetch=async()=>response({code:'LEGAL_VERSION_CHANGED',message:'Review updated policies'},409);
+  await registrationAction(h).props.onPress();h.render();
+  assert.equal(termsChoice(h).props.accessibilityState.checked,false);assert.equal(privacyChoice(h).props.accessibilityState.checked,false);
+  assert.equal(registrationAction(h).props.disabled,true);assert.equal(h.alerts.length,0);
+  assert.ok(all(h.tree()).some(node=>node.props?.text?.includes('Update OraVista')));
+});
+
+test('registration errors stay on their actual fields and never appear as false success',async()=>{
+  const h=harness();h.mount('RegisterScreen');fillRegistration(h);agreeToRegistration(h);
+  global.fetch=async()=>response({message:'Please confirm consent',errors:{privacy:'Privacy confirmation required'}},400);
+  await registrationAction(h).props.onPress();h.render();
+  assert.ok(all(h.tree()).some(node=>node.props?.text==='Privacy confirmation required'));assert.equal(h.alerts.length,0);
+  global.fetch=async()=>response({message:'Please try again later'},503);
+  await registrationAction(h).props.onPress();h.render();assert.ok(all(h.tree()).some(node=>node.props?.text==='Please try again later'));
+  assert.equal(h.alerts.length,0);
+});
+
+test('legal documents remain readable without signing in and opening contacts does not transmit form data',async()=>{
+  const h=harness();h.storage.clear();h.mount('LegalDocumentScreen',{route:{params:{document:'privacy'}}});
+  assert.match(text(h.tree()),/Health information is sensitive personal information/);assert.match(text(h.tree()),/does not automatically send your personal or health information/);
+  assert.deepEqual(h.links,[]);assert.equal(h.storage.size,0);
+  const contact=all(h.tree()).find(node=>node.props?.accessibilityLabel==='Contact Pasay Branch');await contact.props.onPress();
+  assert.deepEqual(h.links,['https://www.facebook.com/kedentalclinic']);button(h,'Done').props.onPress();assert.deepEqual(h.calls,[['back']]);
+  const settings=harness();settings.mount('SettingsScreen');button(settings,'Privacy Notice').props.onPress();
+  assert.deepEqual(settings.calls,[['LegalDocument',{document:'privacy'}]]);
 });

@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "documents": {
+    "terms": {
+      "title": "Terms and Conditions",
+      "version": "2026-11-28",
+      "updated": "November 28, 2026",
+      "introduction": "These terms cover your use of OraVista, the patient application and portal for King Epres Dental Clinic. Please read them before creating your account.",
+      "sections": [
+        {
+          "heading": "1. Your account",
+          "paragraphs": [
+            "Provide accurate information and keep your account details up to date. Use an account you are authorized to manage, keep your password and verification codes private, and tell the clinic if you suspect unauthorized access.",
+            "If you need help managing an account for a child or another patient, contact the clinic about the appropriate parent, guardian or representative arrangements."
+          ]
+        },
+        {
+          "heading": "2. Appointments and charges",
+          "paragraphs": [
+            "Submitting a booking or reschedule request does not confirm an appointment. Check its status and wait for the clinic's confirmation. Contact the clinic if you cannot attend.",
+            "Displayed service prices may be minimum fees, estimates or down payments. The clinic determines the final charge after assessment. Check the charge, payment and remaining balance shown in your bill."
+          ]
+        },
+        {
+          "heading": "3. Records and clinical decisions",
+          "paragraphs": [
+            "OraVista helps you access the information and files made available by the clinic. Report missing or incorrect information to the clinic.",
+            "AI-assisted findings and predictions support clinical review. They do not replace a dentist's assessment or authorize treatment. Discuss your results and treatment decisions with your dentist."
+          ]
+        },
+        {
+          "heading": "4. Responsible use",
+          "paragraphs": [
+            "Do not access another person's account without authority, submit misleading information, interfere with the service, or upload files you have no right to share. The clinic may restrict misuse to protect patients and the service."
+          ]
+        },
+        {
+          "heading": "5. Privacy and deleting your account",
+          "paragraphs": [
+            "The Privacy Notice explains the personal and health information used for your account and clinic services. Its consent choice is separate from agreement to these terms.",
+            "You can request permanent account deletion in Settings using your current OraVista password. Deletion removes app access and sessions. Required clinic medical, billing and associated accountability records may still be retained under applicable obligations. Deleting app access does not cancel existing appointments or settle unpaid bills."
+          ]
+        },
+        {
+          "heading": "6. Help and your agreement",
+          "paragraphs": [
+            "Contact your clinic branch if you need help, notice an error or want to raise a concern. The version of these terms and the time of your agreement are recorded when you create your account.",
+            "These terms do not waive your rights under Philippine law."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Notice",
+      "version": "2026-11-28",
+      "updated": "November 28, 2026",
+      "introduction": "King Epres Dental Clinic is responsible for the patient information it processes through OraVista. This notice explains how information is used for your account, appointments and dental care.",
+      "sections": [
+        {
+          "heading": "1. Information we process",
+          "paragraphs": [
+            "Registration uses your name, email address, phone number and password. Your profile may also include your date of birth, sex, occupation, branch and profile photo.",
+            "The clinic may record your health history, dental records, X-rays and other images, findings, treatment information, appointments and billing or payment records. Health information is sensitive personal information.",
+            "Account security and accountability information includes verification and session records and the policy versions, app platform and time of your registration agreement."
+          ]
+        },
+        {
+          "heading": "2. Why the information is used",
+          "paragraphs": [
+            "We use information to create and protect your account, verify sign-in, arrange appointments, contact you about your visits and care, make clinic records available to you, and manage treatment and billing.",
+            "Your phone number lets the clinic contact you about appointments and your care. This registration consent does not authorize promotional calls or messages.",
+            "Clinic systems may use health information for AI-assisted findings and risk or treatment predictions reviewed by clinic personnel. These support care decisions and do not replace a dentist's judgment. This registration choice does not grant permission for unrelated advertising, research or AI training."
+          ]
+        },
+        {
+          "heading": "3. Consent and other lawful grounds",
+          "paragraphs": [
+            "The separate privacy choice at registration asks for your consent to process personal and health information for the account services and clinic-care purposes described here. If you do not consent, you can leave registration and contact the clinic about other ways to arrange care.",
+            "Some processing or retention may also be required or permitted by law, including medical treatment by a practitioner or treatment institution with appropriate protection. Consent to app use does not replace consent to a dental procedure."
+          ]
+        },
+        {
+          "heading": "4. Who may receive information",
+          "paragraphs": [
+            "Authorized clinic staff, dentists and administrators access information as needed for their work. Service providers supporting OraVista include Supabase for database and file storage, Google Cloud for application and processing services, email providers for verification messages, and Vercel for the website. Cloud services may process data outside the Philippines.",
+            "Information may also be disclosed when required by applicable law or to exercise or defend legal claims. Access and disclosure must have an appropriate purpose and legal basis."
+          ]
+        },
+        {
+          "heading": "5. Retention and account deletion",
+          "paragraphs": [
+            "App account information is used while your account is active. Account deletion removes your sign-in credentials, sessions and unnecessary app data. Removal of stored profile photos may require a background cleanup retry.",
+            "Clinical, financial, consent and necessary audit records may remain for the periods required for care, applicable retention duties or legal claims. The period depends on the record category and applicable obligation. Ask your clinic for its current retention schedule and the period that applies to your records."
+          ]
+        },
+        {
+          "heading": "6. Your choices and privacy rights",
+          "paragraphs": [
+            "You may ask about your information, request access or correction, object to processing, withdraw consent, or request blocking or deletion, subject to applicable legal conditions. You may also raise a complaint with the National Privacy Commission.",
+            "Contact your branch to withdraw consent or make a privacy request. Withdrawal may limit app services that need that processing; it does not automatically erase records that the clinic must lawfully retain. You can also delete app access through Settings."
+          ]
+        },
+        {
+          "heading": "7. Contact the clinic",
+          "paragraphs": [
+            "Use one of the clinic's existing branch contact links below and ask for the person responsible for privacy requests. Opening a link does not automatically send your personal or health information. Avoid posting medical records in public comments; ask the clinic for an appropriate private way to provide them."
+          ]
+        }
+      ]
+    }
+  },
+  "contacts": [
+    {
+      "label": "Pasay Branch",
+      "url": "https://www.facebook.com/kedentalclinic"
+    },
+    {
+      "label": "Sta. Ana Branch",
+      "url": "https://www.facebook.com/profile.php?id=100063646346210"
+    },
+    {
+      "label": "Balibago Branch",
+      "url": "https://www.facebook.com/profile.php?id=100092032605169"
+    }
+  ],
+  "phonePurpose": "The clinic uses your phone number to contact you about appointments and your care."
+}

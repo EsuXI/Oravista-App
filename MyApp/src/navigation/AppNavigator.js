@@ -18,6 +18,8 @@ import LandingScreen from "../screens/LandingScreen";
 import DeleteAccountScreen from "../screens/DeleteAccountScreen";
 import AccountDeletedScreen from "../screens/AccountDeletedScreen";
 
+import LegalDocumentScreen from '../screens/LegalDocumentScreen';
+
 const Stack = createNativeStackNavigator();
 
 const linking = {
@@ -44,6 +46,7 @@ export default function AppNavigator() {
 
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Register" component={RegisterScreen} />
+        <Stack.Screen name="LegalDocument" component={LegalDocumentScreen} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
 

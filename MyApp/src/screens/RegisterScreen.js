@@ -1,7 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenBackground from '../components/ScreenBackground';
 import { colors } from '../theme/colors';
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { fonts } from "../theme/fonts";
 import { API_BASE_URL } from '../config/config';
+import policies from '../data/registrationPolicies.json';
 
 export default function RegisterScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -30,6 +31,13 @@ export default function RegisterScreen({ navigation }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const submitting = useRef(false);
+  const canCreate = !loading && acceptedTerms && privacyConsent;
+  const openDocument = document => {
+    if (!submitting.current) navigation.navigate('LegalDocument', {document});
+  };
 
   const [errors, setErrors] = useState({});
 
@@ -67,12 +75,15 @@ export default function RegisterScreen({ navigation }) {
     else if (confirmPassword !== password)
       newErrors.confirmPassword = "Passwords do not match";
 
+    if (!acceptedTerms) newErrors.terms = 'Please agree to the Terms and Conditions.';
+    if (!privacyConsent) newErrors.privacy = 'Please read the Privacy Notice and confirm your consent.';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleCreateAccount = async () => {
-    if (loading || !validate()) return;
+    if (submitting.current || loading || !validate()) return;
+    submitting.current = true;
     setLoading(true);
 
     try {
@@ -84,7 +95,14 @@ export default function RegisterScreen({ navigation }) {
         phone,
         password,
         role: 'patient', // Explicitly set role for database
-        branch: 'Main Branch'
+        branch: 'Main Branch',
+        legalAcceptance: {
+          termsAccepted: acceptedTerms,
+          privacyConsent,
+          termsVersion: policies.documents.terms.version,
+          privacyVersion: policies.documents.privacy.version,
+          source: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web',
+        }
       };
 
       // 🔹 ACTUAL BACKEND API CALL
@@ -100,7 +118,13 @@ export default function RegisterScreen({ navigation }) {
 
       if (!response.ok) {
         // If the server sends an error (like "Email already registered")
-        setErrors({ email: data.message || "Registration failed." });
+        if (data.code === 'LEGAL_VERSION_CHANGED') {
+          setAcceptedTerms(false);
+          setPrivacyConsent(false);
+          setErrors({consent:'The clinic has updated its policies. Update OraVista to review the current versions before registering.'});
+        } else {
+          setErrors(data.errors && typeof data.errors === 'object' ? data.errors : {general:data.message || 'Registration failed. Please try again.'});
+        }
         setLoading(false);
         return;
       }
@@ -119,6 +143,7 @@ export default function RegisterScreen({ navigation }) {
         "Could not reach OraVista. Check your internet connection and try again."
       );
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -130,7 +155,7 @@ export default function RegisterScreen({ navigation }) {
 
         {/* 🔵 PREMIUM CURVED HEADER */}
         <View style={[styles.premiumHeader, { paddingTop: insets.top + 20, overflow: "hidden" }]}><ScreenBackground header />
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={[styles.backBtn, { top: insets.top + 12, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }]} onPress={() => navigation.goBack()}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={[styles.backBtn, { top: insets.top + 12, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }]} disabled={loading} onPress={() => {if (!submitting.current) navigation.goBack();}}>
             <Ionicons name="arrow-back" size={24} color={colors.ink} />
           </TouchableOpacity>
 
@@ -142,27 +167,28 @@ export default function RegisterScreen({ navigation }) {
           <Text style={styles.subtitle}>Join OraVista to book your appointments</Text>
         </View>
 
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scrollContent, {paddingBottom:insets.bottom+32}]}>
           <View style={styles.form}>
 
             <Text style={styles.label}>First Name</Text>
-            <Input icon="person-outline" value={firstName} setValue={setFirstName} placeholder="Enter your first name" max={50} />
+            <Input icon="person-outline" disabled={loading} value={firstName} setValue={setFirstName} placeholder="Enter your first name" max={50} />
             {errors.firstName && <Error text={errors.firstName} />}
 
             <Text style={styles.label}>Last Name</Text>
-            <Input icon="person-outline" value={lastName} setValue={setLastName} placeholder="Enter your last name" max={50} />
+            <Input icon="person-outline" disabled={loading} value={lastName} setValue={setLastName} placeholder="Enter your last name" max={50} />
             {errors.lastName && <Error text={errors.lastName} />}
 
             <Text style={styles.label}>Email Address</Text>
-            <Input icon="mail-outline" value={email} setValue={setEmail} placeholder="Enter your email" keyboard="email-address" />
+            <Input icon="mail-outline" disabled={loading} value={email} setValue={setEmail} placeholder="Enter your email" keyboard="email-address" />
             {errors.email && <Error text={errors.email} />}
 
             <Text style={styles.label}>Phone Number</Text>
-            <Input icon="call-outline" value={phone} setValue={setPhone} placeholder="Enter your phone number" keyboard="phone-pad" max={11} />
+            <Input icon="call-outline" disabled={loading} value={phone} setValue={setPhone} placeholder="Enter your phone number" keyboard="phone-pad" max={11} />
+            <Text style={styles.phonePurpose}>{policies.phonePurpose}</Text>
             {errors.phone && <Error text={errors.phone} />}
 
             <Text style={styles.label}>Password</Text>
-            <PasswordInput value={password} setValue={setPassword} show={showPassword} setShow={setShowPassword} placeholder="Create a password" />
+            <PasswordInput disabled={loading} value={password} setValue={setPassword} show={showPassword} setShow={setShowPassword} placeholder="Create a password" />
             {errors.password && <Error text={errors.password} />}
 
             {isPasswordFocused && (
@@ -176,17 +202,36 @@ export default function RegisterScreen({ navigation }) {
             )}
 
             <Text style={styles.label}>Confirm Password</Text>
-            <PasswordInput value={confirmPassword} setValue={setConfirmPassword} show={showConfirm} setShow={setShowConfirm} placeholder="Confirm your password" />
+            <PasswordInput disabled={loading} value={confirmPassword} setValue={setConfirmPassword} show={showConfirm} setShow={setShowConfirm} placeholder="Confirm your password" />
             {errors.confirmPassword && <Error text={errors.confirmPassword} />}
 
+            <View style={styles.agreements}>
+              <View style={styles.agreementRow}>
+                <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel="Agree to Terms and Conditions" aria-checked={acceptedTerms} accessibilityState={{checked:acceptedTerms,disabled:loading}} disabled={loading} onPress={() => {setAcceptedTerms(value=>!value);setErrors(current=>({...current,terms:undefined,consent:undefined}));}} style={styles.checkbox}>
+                  <Ionicons name={acceptedTerms?'checkbox':'square-outline'} size={25} color={acceptedTerms?colors.accent:colors.muted} />
+                </TouchableOpacity>
+                <Text style={styles.agreementText}>I agree to the <Text accessibilityRole="link" accessibilityLabel="Read Terms and Conditions" onPress={()=>openDocument('terms')} style={styles.policyLink}>Terms and Conditions</Text>.</Text>
+              </View>
+              {errors.terms && <Error text={errors.terms} />}
+              <View style={styles.agreementRow}>
+                <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel="Consent to personal and health information processing" aria-checked={privacyConsent} accessibilityState={{checked:privacyConsent,disabled:loading}} disabled={loading} onPress={() => {setPrivacyConsent(value=>!value);setErrors(current=>({...current,privacy:undefined,consent:undefined}));}} style={styles.checkbox}>
+                  <Ionicons name={privacyConsent?'checkbox':'square-outline'} size={25} color={privacyConsent?colors.accent:colors.muted} />
+                </TouchableOpacity>
+                <Text style={styles.agreementText}>I have read the <Text accessibilityRole="link" accessibilityLabel="Read Privacy Notice" onPress={()=>openDocument('privacy')} style={styles.policyLink}>Privacy Notice</Text> and consent to processing my personal and health information for the purposes described there.</Text>
+              </View>
+              {errors.privacy && <Error text={errors.privacy} />}
+            </View>
+            {errors.consent && <Error text={errors.consent} />}
+            {errors.general && <Error text={errors.general} />}
+
             {/* 🔘 PRIMARY ACTION */}
-            <TouchableOpacity accessibilityRole="button" style={styles.createBtn} onPress={handleCreateAccount} disabled={loading}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create Account" accessibilityState={{disabled:!canCreate,busy:loading}} style={[styles.createBtn,!canCreate && styles.createDisabled]} onPress={handleCreateAccount} disabled={!canCreate}>
               {loading ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.createText}>Create Account</Text>}
             </TouchableOpacity>
 
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>Already have an account? </Text>
-              <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate("Login")}>
+              <TouchableOpacity accessibilityRole="button" disabled={loading} onPress={() => {if (!submitting.current) navigation.navigate("Login");}}>
                 <Text style={styles.loginLink}>Login</Text>
               </TouchableOpacity>
             </View>
@@ -200,12 +245,14 @@ export default function RegisterScreen({ navigation }) {
 
 /* ---------- Reusable Components ---------- */
 
-function Input({ icon, value, setValue, placeholder, keyboard, max }) {
+function Input({ icon, value, setValue, placeholder, keyboard, max, disabled }) {
   return (
     <View style={styles.inputWrapper}>
       <Ionicons name={icon} size={20} color={colors.muted} />
       <TextInput
         placeholder={placeholder}
+        accessibilityLabel={placeholder}
+        editable={!disabled}
         placeholderTextColor={colors.muted}
         style={styles.input}
         value={value}
@@ -218,19 +265,24 @@ function Input({ icon, value, setValue, placeholder, keyboard, max }) {
   );
 }
 
-function PasswordInput({ value, setValue, show, setShow, placeholder }) {
+function PasswordInput({ value, setValue, show, setShow, placeholder, disabled }) {
   return (
     <View style={styles.inputWrapper}>
       <Ionicons name="lock-closed-outline" size={20} color={colors.muted} />
       <TextInput
         placeholder={placeholder}
+        accessibilityLabel={placeholder}
+        editable={!disabled}
         placeholderTextColor={colors.muted}
         secureTextEntry={!show}
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={128}
         style={styles.input}
         value={value}
         onChangeText={setValue}
       />
-      <TouchableOpacity accessibilityLabel="Show or hide password" hitSlop={8} accessibilityRole="button" onPress={() => setShow(!show)} style={{ padding: 4 }}>
+      <TouchableOpacity accessibilityLabel="Show or hide password" hitSlop={8} accessibilityRole="button" disabled={disabled} onPress={() => setShow(!show)} style={{ padding: 4 }}>
         <Ionicons name={show ? "eye-off-outline" : "eye-outline"} size={20} color={colors.muted} />
       </TouchableOpacity>
     </View>
@@ -306,6 +358,14 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, marginLeft: 12, fontFamily: fonts.medium, color: colors.ink, fontSize: 15 },
   error: { color: "#DC2626", fontSize: 12, marginTop: 4, marginLeft: 8, fontFamily: fonts.medium },
+
+  phonePurpose: {fontFamily:fonts.regular,fontSize:12,lineHeight:18,color:colors.muted,marginTop:7,marginHorizontal:4},
+  agreements: {backgroundColor:colors.surface,borderColor:colors.border,borderWidth:1,borderRadius:16,padding:12,marginTop:24},
+  agreementRow: {flexDirection:'row',alignItems:'flex-start',marginVertical:3},
+  checkbox: {width:44,minHeight:44,alignItems:'center',justifyContent:'flex-start',paddingTop:5},
+  agreementText: {flex:1,minWidth:0,fontFamily:fonts.regular,fontSize:13,lineHeight:21,color:colors.ink,paddingTop:7,paddingBottom:7},
+  policyLink: {fontFamily:fonts.semiBold,color:colors.accent,textDecorationLine:'underline'},
+  createDisabled: {opacity:0.5},
 
   rulesBox: {
     backgroundColor: colors.aquaSoft,
