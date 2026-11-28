@@ -10,6 +10,8 @@ export async function requestJson(url, options = {}) {
       const message = typeof data?.message === 'string' ? data.message : `Request failed (${response.status}). Please try again.`;
       const error = new Error(message);
       error.status = response.status;
+      error.code = data?.code;
+      error.retryAfter = Number(data?.retryAfter) || null;
       throw error;
     }
     if (data === null || typeof data !== 'object') throw new Error('The server returned an unreadable response. Please try again.');

@@ -127,7 +127,8 @@ export default function SettingsScreen({ navigation }) {
         <Text style={styles.sectionLabel}>Account Settings</Text>
         <View style={styles.menuGroup}>
           <SettingItem icon="person-outline" text="Edit Profile" onPress={() => navigation.navigate("EditProfile")} />
-          <SettingItem icon="lock-closed-outline" text="Change Password" onPress={() => navigation.navigate("ChangePassword")} isLast={true} />
+          <SettingItem icon="lock-closed-outline" text="Change Password" onPress={() => navigation.navigate("ChangePassword")} />
+          <SettingItem icon="trash-outline" text="Delete Account" onPress={() => navigation.navigate("DeleteAccount")} danger isLast={true} />
         </View>
 
         <Text style={styles.sectionLabel}>Preferences</Text>
@@ -303,13 +304,13 @@ export default function SettingsScreen({ navigation }) {
   );
 }
 
-function SettingItem({ icon, text, onPress, isLast }) {
+function SettingItem({ icon, text, onPress, isLast, danger = false }) {
   return (
     <TouchableOpacity accessibilityRole="button" style={[styles.menuItem, isLast && { borderBottomWidth: 0 }]} onPress={onPress} activeOpacity={0.7}>
       <View style={styles.iconBg}>
-        <Ionicons name={icon} size={18} color={colors.accent} />
+        <Ionicons name={icon} size={18} color={danger ? "#B42318" : colors.accent} />
       </View>
-      <Text style={styles.menuText}>{text}</Text>
+      <Text style={[styles.menuText, danger && { color: "#B42318" }]}>{text}</Text>
       <Ionicons name="chevron-forward" size={16} color={colors.muted} />
     </TouchableOpacity>
   );

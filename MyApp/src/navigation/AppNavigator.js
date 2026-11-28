@@ -15,6 +15,8 @@ import OtpVerificationScreen from "../screens/OtpVerificationScreen";
 import BookingScreen from "../screens/BookingScreen";
 import SplashScreen from "../screens/SplashScreen";
 import LandingScreen from "../screens/LandingScreen";
+import DeleteAccountScreen from "../screens/DeleteAccountScreen";
+import AccountDeletedScreen from "../screens/AccountDeletedScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -49,6 +51,8 @@ export default function AppNavigator() {
 
         <Stack.Screen name="Home" component={MainTabNavigator} />
         <Stack.Screen name="Booking" component={BookingScreen} />
+        <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{gestureEnabled:false}} />
+        <Stack.Screen name="AccountDeleted" component={AccountDeletedScreen} options={{gestureEnabled:false}} />
 
       </Stack.Navigator>
     </NavigationContainer>

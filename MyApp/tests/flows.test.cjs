@@ -47,7 +47,7 @@ function harness() {
     'expo-file-system/legacy': { documentDirectory: 'file:///documents/', getInfoAsync: async () => ({exists:true,size:1024,isDirectory:false}), makeDirectoryAsync: async () => {}, copyAsync: async () => {} },
     'expo-sharing': {isAvailableAsync: async () => true, shareAsync: async () => {}},
     '@expo/vector-icons': { Ionicons: 'Icon' },
-    '@react-navigation/native': { useNavigation: () => navigation, useFocusEffect: f => react.useEffect(f, []) },
+    '@react-navigation/native': { useNavigation: () => navigation, useFocusEffect: f => react.useEffect(f, []), usePreventRemove: () => {} },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 24, bottom: 34 }) },
     '@react-native-async-storage/async-storage': { getItem: async key => storage.get(key) || null, setItem: async (key, value) => storage.set(key, value), removeItem: async key => storage.delete(key), multiRemove: async keys => keys.forEach(key => storage.delete(key)) },
     'react-native-calendars': { Calendar: 'Calendar' },
@@ -628,4 +628,70 @@ test('mobile appointment summaries never present an unquoted service as free', a
   h.mount('HomeScreen');await h.runEffects();await h.runEffects();
   assert.ok(text(h.tree()).includes('Awaiting clinic quote'));
   assert.ok(!text(h.tree()).includes('₱0.00'));
+});
+
+const deletionSession='7.'+'a'.repeat(64);
+function deleteForm(platform='android') {
+  const h=harness();h.mocks['react-native'].Platform.OS=platform;
+  h.storage.set('userToken',deletionSession);h.storage.set('userEmail','patient@example.test');h.storage.set('rememberedEmail','patient@example.test');h.storage.set('rememberMe','true');
+  h.mount('DeleteAccountScreen');return h;
+}
+const deletionInput=h=>all(h.tree()).find(node=>node.type==='TextInput');
+function typeDeletionPassword(h,value='OldPassword1!'){deletionInput(h).props.onChangeText(value);h.render();}
+test('Settings opens account deletion and both platforms keep password confirmation keyboard-accessible',()=>{
+ const settings=harness();settings.mount('SettingsScreen');
+ all(settings.tree()).find(node=>node.props?.text==='Delete Account').props.onPress();
+ assert.deepEqual(settings.calls,[['DeleteAccount']]);
+ for(const platform of ['android','ios']){
+   const h=deleteForm(platform);assert.equal(h.tree().type,'KeyboardAvoidingView');assert.equal(h.tree().props.behavior,platform==='ios'?'padding':'height');
+   assert.equal(deletionInput(h).props.secureTextEntry,true);
+   assert.equal(button(h,'Permanently Delete Account').props.disabled,true);
+   const reveal=all(h.tree()).find(node=>node.props?.accessibilityLabel==='Show password');reveal.props.onPress();h.render();
+   assert.equal(deletionInput(h).props.secureTextEntry,false);
+   button(h,'Cancel').props.onPress();assert.deepEqual(h.calls,[['back']]);
+ }
+});
+test('account deletion requires a password, shows errors and preserves the session on cancellation or wrong password',async()=>{
+ let writes=0;global.fetch=async()=>{writes++;return response({message:'Incorrect current password.'},401);};
+ const h=deleteForm();await button(h,'Permanently Delete Account').props.onPress();h.render();
+ assert.equal(writes,0);typeDeletionPassword(h);await button(h,'Permanently Delete Account').props.onPress();h.render();
+ assert.equal(writes,1);assert.ok(text(h.tree()).includes('Incorrect current password.'));
+ assert.equal(h.storage.get('userToken'),deletionSession);assert.deepEqual(h.calls,[]);
+ button(h,'Cancel').props.onPress();assert.equal(writes,1);
+});
+test('confirmed deletion submits once, clears only its session, and resets to a public success screen',async()=>{
+ const h=deleteForm();let resolve,requests=[];
+ global.fetch=async(url,options)=>{requests.push({url,options});return new Promise(done=>{resolve=done;});};
+ typeDeletionPassword(h);const first=button(h,'Permanently Delete Account').props.onPress();await flush();h.render();
+ await all(h.tree()).find(node=>node.props?.accessibilityLabel==='Permanently Delete Account').props.onPress();assert.equal(requests.length,1);assert.equal(button(h,'Cancel').props.disabled,true);
+ const body=JSON.parse(requests[0].options.body);assert.equal(requests[0].options.method,'DELETE');assert.equal(body.accountId,'7');assert.equal(body.password,'OldPassword1!');assert.equal(body.confirmation,true);
+ resolve(response({deleted:true,cleanupPending:false}));await first;h.render();await h.runEffects();
+ for(const key of ['userToken','userData','userEmail','rememberedEmail','rememberMe'])assert.equal(h.storage.has(key),false,key);
+ assert.equal(h.calls.at(-1)[0].routes[0].name,'AccountDeleted');
+ assert.ok(!JSON.stringify(h.calls).includes('OldPassword1!'));assert.ok(!JSON.stringify(h.calls).includes(deletionSession));
+});
+test('deletion failures, incomplete responses and throttling never claim success or remove saved login data',async()=>{
+ for(const [status,data] of [[503,{message:'Try later'}],[200,{}],[429,{message:'Too many incorrect passwords.',retryAfter:900}]]){
+  const h=deleteForm();global.fetch=async()=>response(data,status);typeDeletionPassword(h);
+  await button(h,'Permanently Delete Account').props.onPress();h.render();
+  assert.equal(h.storage.get('userToken'),deletionSession);assert.deepEqual(h.calls,[]);
+  assert.ok(!text(h.tree()).includes('Your account has been deleted'));
+  if(status===429)assert.equal(button(h,'Permanently Delete Account').props.disabled,true);
+ }
+});
+test('an older deletion response cannot clear a newer patient session',async()=>{
+ const h=deleteForm();let finish;global.fetch=async()=>new Promise(resolve=>{finish=resolve;});typeDeletionPassword(h);
+ const pending=button(h,'Permanently Delete Account').props.onPress();await flush();
+ const newer='8.'+'b'.repeat(64);h.storage.set('userToken',newer);h.storage.set('userData',JSON.stringify({id:8,email:'other@example.test'}));
+ finish(response({deleted:true}));await pending;h.render();await h.runEffects();
+ assert.equal(h.storage.get('userToken'),newer);assert.deepEqual(h.calls,[]);
+});
+test('post-deletion device cleanup failures go to a public retry screen and never resubmit deletion',async()=>{
+ const h=deleteForm();global.fetch=async()=>response({deleted:true,cleanupPending:true});
+ h.mocks['@react-native-async-storage/async-storage'].multiRemove=async()=>{throw Error('storage unavailable');};
+ typeDeletionPassword(h);await button(h,'Permanently Delete Account').props.onPress();h.render();await h.runEffects();
+ const target=h.calls.at(-1)[0].routes[0];assert.equal(target.name,'AccountDeleted');assert.equal(target.params.localCleanupPending,true);
+ const success=harness();success.storage.set('userToken',deletionSession);success.mount('AccountDeletedScreen',{route:{params:target.params}});
+ await button(success,'Continue to Sign In').props.onPress();success.render();assert.equal(success.calls.at(-1)[0].routes[0].name,'Login');
+ assert.equal(success.storage.has('userToken'),false);
 });
